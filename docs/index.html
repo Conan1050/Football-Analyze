@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วิเคราะห์บอลรายวัน</title>
+<style>
+  /* ฟอนต์: Kanit = หัวเรื่องและตัวเลขใหญ่, Sarabun = เนื้อหา (ไทย + ละติน, self-host) */
+  @font-face { font-family: "Kanit"; font-weight: 500; font-display: swap; src: url("fonts/kanit-500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Kanit"; font-weight: 500; font-display: swap; src: url("fonts/kanit-500-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: "Kanit"; font-weight: 700; font-display: swap; src: url("fonts/kanit-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Kanit"; font-weight: 700; font-display: swap; src: url("fonts/kanit-700-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: "Kanit"; font-weight: 800; font-display: swap; src: url("fonts/kanit-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Kanit"; font-weight: 800; font-display: swap; src: url("fonts/kanit-800-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: "Sarabun"; font-weight: 400; font-display: swap; src: url("fonts/sarabun-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Sarabun"; font-weight: 400; font-display: swap; src: url("fonts/sarabun-400-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: "Sarabun"; font-weight: 600; font-display: swap; src: url("fonts/sarabun-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Sarabun"; font-weight: 600; font-display: swap; src: url("fonts/sarabun-600-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: "Sarabun"; font-weight: 700; font-display: swap; src: url("fonts/sarabun-700-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Sarabun"; font-weight: 700; font-display: swap; src: url("fonts/sarabun-700-thai.woff2") format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+
+  /* Dark-first: โทนสนามกลางคืน, สีเน้นเลมอนไลม์ (ราคาคุ้ม/ผลชนะ) */
+  :root {
+    --bg: #0a0c10; --card: #14181f; --text: #f2f4f7; --muted: #9aa4b2; --line: #262c36;
+    --accent: #c8ff2e; --accent-soft: #1d2a0e; --on-accent: #0a0c10;
+    --w: #c8ff2e; --d: #8b96a8; --l: #ff3b3b; --on-pill: #0a0c10;
+    --warn-bg: #2a2010; --warn-text: #ffc766; --radius: 8px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f5f7; --card: #ffffff; --text: #0a0c10; --muted: #5b6577; --line: #d9dde4;
+      --accent: #3f6b00; --accent-soft: #e8f3d4; --on-accent: #ffffff;
+      --w: #3f6b00; --d: #5b6577; --l: #b42323; --on-pill: #ffffff;
+      --warn-bg: #fff4d6; --warn-text: #7a5b00;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Sarabun", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; font-family: "Kanit", "Sarabun", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+  h1::before { content: ""; display: inline-block; width: 7px; height: .95em; background: var(--accent);
+    transform: skewX(-14deg); margin-right: 10px; vertical-align: -0.12em; }
+  h2, h3, .big, .tip-title, .pick .odds, .fx .t { font-family: "Kanit", "Sarabun", system-ui, sans-serif; }
+  .ic { width: 1.05em; height: 1.05em; flex: none; vertical-align: -0.16em; fill: none; stroke: currentColor;
+    stroke-width: 2.5; stroke-linejoin: miter; stroke-linecap: square; }
+  .btn-ic { display: inline-flex; align-items: center; gap: 6px; }
+  .sub { color: var(--muted); font-size: .9rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 48px; }
+  .banner { background: var(--warn-bg); color: var(--warn-text); border-radius: var(--radius);
+    padding: 10px 14px; margin: 12px 0; font-size: .9rem; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .toolbar input, .toolbar button { font: inherit; padding: 8px 12px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); color: var(--text); }
+  .toolbar button { cursor: pointer; }
+  .toolbar button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .toolbar input[type=search] { flex: 1; min-width: 160px; }
+  .league { margin: 18px 0 6px; font-weight: 700; font-size: .95rem; color: var(--muted); }
+  .fx { display: grid; grid-template-columns: 64px 1fr auto 1fr; gap: 10px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 10px 12px; margin-bottom: 6px; cursor: pointer; width: 100%; text-align: left;
+    font: inherit; color: inherit; }
+  .fx:hover { border-color: var(--accent); }
+  .fx:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fx .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fx .h { text-align: right; } .fx .vs { color: var(--muted); font-size: .85rem; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .err { background: #3b1d1d; color: #f5b5b5; padding: 10px 14px; border-radius: var(--radius); }
+  @media (prefers-color-scheme: light) { .err { background: #fde8e8; color: #8a1c1c; } }
+  @keyframes headIn { from { transform: translateX(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #panel .panel-head { animation: headIn .34s cubic-bezier(.16, 1, .3, 1) both; }
+  @media (prefers-reduced-motion: reduce) { #panel .panel-head { animation: none; } }
+  @media (prefers-color-scheme: dark) { .err { background: #3b1d1d; color: #f5b5b5; } }
+
+  /* แผงวิเคราะห์ */
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none;
+    align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px; z-index: 10; }
+  #overlay.open { display: flex; }
+  .panel { background: var(--bg); width: 100%; max-width: 900px; border-radius: var(--radius); padding: 18px; }
+  .panel:focus { outline: none; }
+  .panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+    position: sticky; top: 0; z-index: 2; background: var(--bg); margin: -18px -18px 0; padding: 18px 18px 10px;
+    border-radius: var(--radius) var(--radius) 0 0; }
+  .panel h2 { margin: 0; font-size: 1.25rem; }
+  .close { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } .fx { grid-template-columns: 52px 1fr; }
+    .fx .h { text-align: left; } .fx .vs { display: none; } .fx > span:last-child { grid-column: 2; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 1rem; }
+  .pills { display: flex; gap: 4px; margin: 6px 0 10px; }
+  .pill { width: 26px; height: 26px; border-radius: 6px; color: var(--on-pill); font-weight: 700; font-size: .8rem;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .pill.W { background: var(--w); } .pill.D { background: var(--d); } .pill.L { background: var(--l); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+  tr:last-child td { border-bottom: 0; }
+  .best { font-weight: 700; color: var(--accent); }
+  .section { margin-top: 16px; }
+  .section > h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .comments { list-style: none; padding: 0; margin: 0; }
+  .comments li { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; font-size: .95rem; }
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  @media (max-width: 640px) { .picks { grid-template-columns: 1fr; } }
+  .pick { border-radius: var(--radius); padding: 16px 18px; border: 2px solid var(--line); background: var(--card); }
+  .pick .kind { font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .pick .big { font-size: 1.9rem; font-weight: 800; line-height: 1.2; margin: 4px 0; }
+  .pick .odds { font-size: 1.1rem; font-weight: 600; }
+  .pick .badge { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+  .pick.strong { border-color: var(--accent); background: var(--accent-soft); }
+  .pick.strong .badge { background: var(--accent); color: var(--on-accent); }
+  .pick.lean { border-color: #c89b00; }
+  .pick.lean .badge { background: var(--warn-bg); color: var(--warn-text); }
+  .pick.none .big, .pick.no_odds .big { color: var(--muted); }
+  .pick.none .badge, .pick.no_odds .badge { background: var(--line); color: var(--muted); }
+  .pick .why { margin-top: 8px; font-size: .88rem; color: var(--muted); }
+  .pick .safe { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: .83rem; color: var(--text); }
+  .small { color: var(--muted); font-size: .85rem; }
+  .loading { text-align: center; padding: 40px 0; color: var(--muted); }
+  /* กล่องพับเก็บรายละเอียดรอง */
+  .fold { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  .fold > summary { cursor: pointer; padding: 12px 14px; font-family: "Kanit", "Sarabun", system-ui, sans-serif; font-weight: 700;
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: "+"; font-family: "Kanit", sans-serif; font-size: 1.3rem; color: var(--accent); line-height: 1; }
+  .fold[open] > summary::after { content: "–"; }
+  .fold[open] > summary { border-bottom: 1px solid var(--line); }
+  .fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+  .fold > .inner { padding: 12px; }
+  .gloss dt { font-weight: 700; margin-top: 8px; }
+  .gloss dt:first-child { margin-top: 0; }
+  .gloss dd { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  /* แถบเตือนเรื่องการพนัน: กรอบเต็ม ไม่ใช่เส้นข้างด้าน */
+  .gamble { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; font-size: .88rem;
+    border: 2px solid #c89b00; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
+  .gamble .ic { margin-top: 2px; }
+  /* โครงร่างระหว่างรอการวิเคราะห์ */
+  .skel { height: 14px; margin: 10px 0; border-radius: 4px; background: linear-gradient(90deg, var(--line) 25%, var(--card) 50%, var(--line) 75%);
+    background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  .skel.short { width: 55%; }
+  .load-steps { color: var(--muted); font-size: .92rem; margin-bottom: 8px; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+  /* รายการแมตช์: ตารางสองคอลัมน์บนจอใหญ่ */
+  #list { display: grid; grid-template-columns: 1fr; column-gap: 12px; }
+  #list > * { grid-column: 1 / -1; }
+  .league::before { content: ""; display: inline-block; width: 6px; height: .9em; background: var(--accent);
+    transform: skewX(-14deg); margin-right: 8px; vertical-align: -.1em; }
+  .fx .t { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .odds-tag { font-size: .68rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+  .chip { font: inherit; font-size: .88rem; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); color: var(--text); cursor: pointer; }
+  .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .retry { font: inherit; margin-top: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card); color: var(--text); cursor: pointer; }
+  @media (min-width: 900px) { #list { grid-template-columns: 1fr 1fr; } #list > .fx { grid-column: auto; } }
+  /* ลองคำนวณพาเลย์ */
+  .parlay { margin-top: 24px; }
+  .pform { display: grid; grid-template-columns: 130px 1fr 1fr 110px auto; gap: 8px; align-items: end; margin-top: 8px; }
+  .pform label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
+  .pform input, .pform select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); min-width: 0; width: 100%; }
+  .pform button { font: inherit; font-weight: 700; padding: 9px 14px; border: 0; border-radius: var(--radius);
+    background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  .legs { margin: 12px 0 0; padding-left: 22px; }
+  .legs li { margin: 4px 0; }
+  .legs .chip { margin-left: 8px; padding: 2px 10px; font-size: .8rem; }
+  .psum { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); }
+  .psum .big { font-family: "Kanit", "Sarabun", system-ui, sans-serif; font-size: 1.25rem; font-weight: 800; }
+  @media (max-width: 640px) { .pform { grid-template-columns: 1fr; } }
+
+  /* Starting XI Pitch */
+  .xi-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .xi-form { background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .8rem;
+    padding: 2px 8px; border-radius: 999px; }
+  .pitch { position: relative; border-radius: var(--radius); padding: 14px 8px 12px;
+    background: linear-gradient(180deg, #1b6b3a 0%, #165b31 50%, #1b6b3a 100%);
+    border: 1.5px solid rgba(255,255,255,.28); overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 290px; }
+  .pitch::before { content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 22px; border: 1.5px solid rgba(255,255,255,.22); border-top: 0; border-radius: 0 0 8px 8px; pointer-events: none; }
+  .pitch::after { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 44px; border: 1.5px solid rgba(255,255,255,.25); border-bottom: 0; pointer-events: none; }
+  .prow { display: flex; justify-content: space-around; align-items: flex-start; gap: 4px; position: relative; z-index: 1; }
+  .pnode { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; min-width: 0; }
+  .pbadge { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: .72rem; font-weight: 800; color: #fff; background: rgba(15, 23, 42, .85);
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); position: relative; }
+  .pbadge.gk { background: #b45309; }
+  .pbadge.away { background: #1d4ed8; }
+  .pbadge.away.gk { background: #7c2d12; }
+  .pbadge.doubt { border-color: #facc15; }
+  .pname { margin-top: 3px; font-size: .74rem; font-weight: 600; color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .pmeta { font-size: .65rem; color: #fde047; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.85); line-height: 1.1; }
+  .bench { margin-top: 6px; font-size: .8rem; color: var(--muted); }
+  .conf { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 12px; font-size: .78rem; font-weight: 700;
+    clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+  .pick .badge { clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+  .conf.high { background: var(--accent-soft); color: var(--accent); }
+  .conf.medium { background: var(--warn-bg); color: var(--warn-text); }
+  .conf.low { background: #3b1d1d; color: #f5b5b5; }
+  @media (prefers-color-scheme: light) { .conf.low { background: #fde8e8; color: #8a1c1c; } }
+  .tip { margin-top: 12px; border-radius: var(--radius); padding: 14px 16px; border: 2px solid var(--line); background: var(--card); }
+  .tip.play { border-color: var(--accent); background: var(--accent-soft); }
+  .tip.watch { border-color: #c89b00; }
+  .tip.skip { border-color: var(--line); opacity: .92; }
+  .tip-title { font-size: 1.15rem; font-weight: 800; margin: 0 0 6px; }
+  .tip ul { margin: 6px 0; padding-left: 18px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>วิเคราะห์บอลรายวัน</h1>
+  <div class="sub">สถิติ 5 นัดหลังสุดของแต่ละทีม + H2H ย้อนหลังไม่เกิน 2 ปี</div>
+</header>
+<main>
+  <div id="banner"></div>
+  <div class="toolbar">
+    <input type="date" id="date" aria-label="เลือกวันที่">
+    <button id="top" type="button">เฉพาะพรีเมียร์ลีก (xG + XI)</button>
+    <button id="refresh" type="button" title="ถามแหล่งข้อมูลว่ามีไฟล์ใหม่ไหม" class="btn-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>อัปเดตข้อมูล</button>
+    <input type="search" id="q" placeholder="ค้นหาทีมหรือลีก…" aria-label="ค้นหา">
+  </div>
+  <div class="chips" id="chips" aria-label="เลือกลีก"></div>
+  <div id="list" aria-live="polite"><div class="loading" role="status">กำลังโหลดโปรแกรมการแข่งขัน…</div></div>
+  <section class="card parlay" aria-labelledby="ptitle">
+    <h2 id="ptitle">ลองคำนวณพาเลย์</h2>
+    <p class="small">เลือกได้หลายคู่ แต่แต่ละคู่เลือกได้ 1 ทีมและ 1 ราคาเท่านั้น ราคาใส่เองตามที่เจ้ามือเปิดให้คุณเห็น</p>
+    <div class="pform">
+      <label>เงินเดิมพัน (บาท)<input type="number" id="stake" min="1" step="1" value="100"></label>
+      <label>คู่<select id="pmatch"></select></label>
+      <label>ทีม<select id="pteam"></select></label>
+      <label>ราคา<input type="number" id="podds" min="1.01" step="0.01" placeholder="เช่น 1.90"></label>
+      <button type="button" id="padd">+ เพิ่มคู่</button>
+    </div>
+    <div id="perr" class="small" role="alert"></div>
+    <ol class="legs" id="legs"></ol>
+    <div class="psum" id="psum" aria-live="polite"></div>
+    <p class="small">เป็นเพียงการคำนวณตัวเลข ไม่ได้รับประกันผล ยิ่งเพิ่มคู่ โอกาสที่ทุกคู่จะถูกยิ่งน้อยลงมาก</p>
+  </section>
+</main>
+
+<div id="overlay" role="dialog" aria-modal="true" aria-label="ผลวิเคราะห์">
+  <div class="panel" id="panel" tabindex="-1"></div>
+</div>
+
+<script>
+const TOP_LEAGUES = new Set([39]); // 39 = English Premier League (API-Football)
+const $ = (id) => document.getElementById(id);
+// ตัด emoji ที่มาจากข้อความของเซิร์ฟเวอร์ออก (หน้านี้ไม่ใช้ emoji เป็นไอคอน)
+const esc = (s) => String(s ?? "").replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, nd = 2) => v == null ? "–" : (Number.isInteger(v) ? String(v) : Number(v).toFixed(nd));
+const RES = { W: "ช", D: "ส", L: "พ" };
+// ไอคอนเส้นเดียวกัน (stroke 2.5, มุมคม) แทน emoji ทั้งหมด
+const ICONS = {
+  refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 18.4L18.4 5.6"/>',
+  alert: '<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  compare: '<path d="M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
+};
+const ic = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>';
+// กล่องพับเก็บรายละเอียดรอง: หัวข้อสั้นๆ อยู่ข้างนอก ผู้ใช้กดเปิดเมื่อต้องการ
+const fold = (title, body) => '<details class="fold"><summary>' + title + '</summary><div class="inner">' + body + '</div></details>';
+// คำศัพท์ที่คนทั่วไปมักไม่รู้จัก (ใช้ในหน้ารายละเอียด)
+const GLOSSARY_HTML = '<dl class="gloss">' + [
+  ["xG (ประตูคาดหวัง)", "ค่าโอกาสที่การยิงแต่ละครั้งจะกลายเป็นประตู ยิ่งสูงยิ่งเป็นการยิงที่ดี"],
+  ["AH (แฮนดิแคป)", "ให้ทีมอ่อนกว่าได้นำก่อนตามจำนวนลูกที่กำหนด เพื่อให้สองทีมมีโอกาสใกล้เคียงกัน"],
+  ["สูง/ต่ำ 2.5", "ทายว่าประตูรวมของแมตช์จะมากกว่าหรือน้อยกว่า 2.5 ลูก"],
+  ["ราคา / ค่าน้ำ", "ตัวเลขที่เจ้ามือให้ เช่น 1.90 หมายถึงลงเงิน 1 บาทแล้วได้คืน 1.90 บาทรวมทุน"],
+  ["แฟร์", "ราคาขั้นต่ำที่คุ้มค่าตามโมเดลของเรา ถ้าราคาจริงสูงกว่าค่านี้ถือว่าได้เปรียบ"],
+  ["EV (ผลตอบแทนคาดหวัง)", "ค่าเฉลี่ยกำไรต่อการลงเงิน 1 หน่วย ถ้าเป็นบวกแปลว่าตามโมเดลได้เปรียบ แต่โมเดลอาจผิดได้"],
+  ["BTTS", "ทั้งสองทีมยิงได้ทั้งคู่"],
+  ["XI", "ตัวจริง 11 คนที่คาดว่าจะลงสนาม"],
+].map(([t, d]) => '<dt>' + t + '</dt><dd>' + d + '</dd>').join("") + '</dl>';
+// แถบเตือนเรื่องการพนัน แสดงทุกครั้งที่เปิดหน้ารายละเอียด
+const GAMBLE_NOTE = '<div class="gamble" role="note">' + ic("alert") + '<div><b>ข้อมูลประกอบการตัดสินใจเท่านั้น</b> ' +
+  'คำแนะนำมาจากสถิติย้อนหลังและโมเดลที่ยังไม่ผ่านการพิสูจน์ ไม่ใช่การรับประกันผลและไม่ใช่คำแนะนำทางการเงิน ' +
+  'การพนันมีความเสี่ยงที่จะสูญเสียเงิน ควรเล่นเฉพาะเงินที่พร้อมจะเสียได้ ' +
+  'ตรวจสอบกฎหมายการพนันในพื้นที่ของคุณก่อนตัดสินใจ หากรู้สึกว่าควบคุมการเล่นไม่ได้ ควรหยุดและขอคำปรึกษาจากหน่วยงานที่ให้ความช่วยเหลือด้านปัญหาการพนัน</div></div>';
+
+let fixtures = [];
+let onlyTop = false;
+let isDemo = false;
+let listSeq = 0, analysisSeq = 0, lastFocus = null, leagueFilter = null;
+let parlayLegs = []; // {id, label, odds} คู่ละ 1 ทีม 1 ราคา
+
+// คำนวณพาเลย์: ราคารวมคือผลคูณของทุกราคา ได้คืนถ้าชนะทุกคู่ = เงินเดิมพัน × ราคารวม
+function parlaySummary(stake, oddsList) {
+  const total = oddsList.reduce((p, o) => p * o, 1);
+  const payout = stake * total;
+  return { total, payout, profit: payout - stake };
+}
+
+function today() {
+  const d = new Date();
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return z.toISOString().slice(0, 10);
+}
+
+async function api(path) {
+  let r;
+  try { r = await fetch(path); }
+  catch (e) {
+    const hint = location.protocol === "file:"
+      ? "คุณเปิดไฟล์ index.html ตรงๆ ให้รัน python3 server.py แล้วเปิด http://127.0.0.1:8000 แทน"
+      : "เซิร์ฟเวอร์อาจหยุดทำงาน ให้ตรวจว่า python3 server.py ยังรันอยู่ในหน้าต่างเทอร์มินัล";
+    throw new Error("ติดต่อเซิร์ฟเวอร์ไม่ได้ — " + hint);
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+
+async function init() {
+  // อ่านค่าที่ตั้งไว้จาก URL (วันที่ ลีก เฉพาะพรีเมียร์ลีก คำค้น) เพื่อให้รีเฟรชหรือส่งลิงก์แล้วได้หน้าเดิม
+  const sp = new URLSearchParams(location.search);
+  $("date").value = sp.get("date") || today();
+  leagueFilter = sp.get("league") || null;
+  onlyTop = sp.get("top") === "1";
+  $("top").classList.toggle("on", onlyTop);
+  $("q").value = sp.get("q") || "";
+  try {
+    const st = await api("/api/status");
+    isDemo = st.demo;
+    if (isDemo) {
+      $("banner").innerHTML = '<div class="banner"><b>โหมดเดโม</b> — ข้อมูลทั้งหมดเป็นตัวอย่างที่สุ่มขึ้น ไม่ใช่ข้อมูลจริง ' +
+        'ตั้งค่า API_FOOTBALL_KEY เพื่อใช้ข้อมูลจริง</div>';
+      onlyTop = false; $("top").classList.remove("on");
+    }
+    if (st.provider === "football-data.co.uk") {
+      $("banner").innerHTML = '<div class="banner">แหล่งข้อมูล: football-data.co.uk (5 ลีกใหญ่: พรีเมียร์ลีก, ลาลีกา, เซเรียอา, บุนเดสลีกา, ลีกเอิง) · ' +
+        'พรีเมียร์ลีกมี xG + Starting XI + ผู้เล่นขาดจาก FPL เพิ่มให้ · โปรแกรมและราคาอัปเดตวันอังคารกับวันศุกร์</div>';
+    }
+  } catch (e) { /* ไม่เป็นไร */ }
+  $("date").addEventListener("change", loadFixtures);
+  $("q").addEventListener("input", renderList);
+  $("refresh").addEventListener("click", async () => {
+    $("refresh").disabled = true;
+    try { await api("/api/refresh"); await loadFixtures(); } catch (e) { /* แสดงใน loadFixtures */ }
+    $("refresh").disabled = false;
+  });
+  $("top").addEventListener("click", () => { onlyTop = !onlyTop; $("top").classList.toggle("on", onlyTop); renderList(); });
+  $("pmatch").addEventListener("change", renderPTeam);
+  $("padd").addEventListener("click", addLeg);
+  $("stake").addEventListener("input", renderSummary);
+  renderLegs();
+  $("overlay").addEventListener("click", (e) => { if (e.target === $("overlay")) closePanel(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePanel();
+    // ไม่ให้ Tab หลุดออกจากหน้ารายละเอียดขณะที่เปิดอยู่
+    if (e.key === "Tab" && $("overlay").classList.contains("open")) {
+      const items = [...$("panel").querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')];
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === $("panel"))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  loadFixtures();
+}
+
+async function loadFixtures() {
+  const seq = ++listSeq;
+  saveState();
+  $("list").innerHTML = '<div class="loading" role="status">กำลังโหลดโปรแกรมการแข่งขัน…</div>';
+  try {
+    const data = await api("/api/fixtures?date=" + encodeURIComponent($("date").value));
+    if (seq !== listSeq) return; // มีการเปลี่ยนวันที่ใหม่กว่า ทิ้งผลเก่า
+    fixtures = data.fixtures;
+    if (leagueFilter && !fixtures.some(f => f.league === leagueFilter)) leagueFilter = null;
+    renderChips();
+    renderPMatch();
+    renderList();
+  } catch (e) {
+    if (seq !== listSeq) return;
+    $("list").innerHTML = '<div class="err">โหลดโปรแกรมไม่สำเร็จ: ' + esc(e.message) +
+      '</div><button class="retry" type="button" id="retry">ลองใหม่</button>';
+    $("retry").addEventListener("click", loadFixtures);
+  }
+}
+
+// ---- ลองคำนวณพาเลย์ ----
+const money = (n) => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
+
+function parlayErr(msg) {
+  $("perr").className = msg ? "err" : "small";
+  $("perr").textContent = msg;
+}
+
+// คู่ที่เลือกได้ = นัดที่ยังไม่จบ และยังไม่ได้ถูกเลือกในพาเลย์
+function renderPMatch() {
+  const prev = $("pmatch").value;
+  const cands = fixtures.filter(f => f.hg == null && !parlayLegs.some(l => String(l.id) === String(f.id)));
+  $("pmatch").innerHTML = cands.length
+    ? cands.map(f => '<option value="' + esc(f.id) + '">' + esc(f.home.name) + ' vs ' + esc(f.away.name) + ' · ' + esc(f.league) + '</option>').join("")
+    : '<option value="">ไม่มีคู่ให้เลือกในวันนี้</option>';
+  if (prev && cands.some(f => String(f.id) === prev)) $("pmatch").value = prev;
+  renderPTeam();
+}
+
+function selectedFixture() {
+  return fixtures.find(f => String(f.id) === $("pmatch").value);
+}
+
+function renderPTeam() {
+  const f = selectedFixture();
+  $("pteam").innerHTML = f
+    ? '<option value="home">' + esc(f.home.name) + '</option><option value="away">' + esc(f.away.name) + '</option>'
+    : "";
+}
+
+function renderLegs() {
+  $("legs").innerHTML = parlayLegs.map((l, i) =>
+    '<li>' + esc(l.label) + ' <b>@ ' + l.odds.toFixed(2) + '</b>' +
+    '<button type="button" class="chip" data-i="' + i + '">ลบ</button></li>').join("");
+  $("legs").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+    parlayLegs.splice(Number(b.dataset.i), 1);
+    renderPMatch();
+    renderLegs();
+  }));
+  renderSummary();
+}
+
+function renderSummary() {
+  const stake = parseFloat($("stake").value);
+  if (!parlayLegs.length) { $("psum").innerHTML = '<div class="small">ยังไม่มีคู่ในพาเลย์</div>'; return; }
+  if (!(stake > 0)) { $("psum").innerHTML = '<div class="small">ใส่เงินเดิมพันที่มากกว่า 0 บาท</div>'; return; }
+  const s = parlaySummary(stake, parlayLegs.map(l => l.odds));
+  $("psum").innerHTML =
+    '<div>ราคารวม <b>@ ' + s.total.toFixed(2) + '</b> · ' + parlayLegs.length + ' คู่</div>' +
+    '<div class="big">ได้คืนรวมทุน ' + money(s.payout) + ' บาท</div>' +
+    '<div class="small">กำไร ' + money(s.profit) + ' บาท ถ้าชนะทุกคู่</div>';
+}
+
+function addLeg() {
+  const f = selectedFixture();
+  const odds = parseFloat($("podds").value);
+  if (!f) return parlayErr("เลือกคู่ก่อน");
+  if (!(odds > 1)) return parlayErr("ใส่ราคาที่มากกว่า 1.00");
+  if (parlayLegs.some(l => String(l.id) === String(f.id))) return parlayErr("คู่นี้อยู่ในพาเลย์แล้ว (1 คู่เลือกได้ 1 ราคา)");
+  const team = $("pteam").value === "home" ? f.home.name : f.away.name;
+  parlayLegs.push({ id: f.id, label: team + " (" + f.home.name + " vs " + f.away.name + ")", odds });
+  $("podds").value = "";
+  parlayErr("");
+  renderPMatch();
+  renderLegs();
+}
+
+
+function saveState() {
+  const p = new URLSearchParams();
+  p.set("date", $("date").value);
+  if (leagueFilter) p.set("league", leagueFilter);
+  if (onlyTop) p.set("top", "1");
+  const q = $("q").value.trim();
+  if (q) p.set("q", q);
+  try { history.replaceState(null, "", "?" + p.toString()); } catch (e) { /* ไม่ต้องทำอะไร */ }
+}
+
+// ปุ่มเลือกลีก: "ทุกลีก" + ลีกที่มีแมตช์ในวันนั้น
+function renderChips() {
+  const names = [...new Set(fixtures.map(f => f.league))];
+  const chip = (label, val) => '<button type="button" class="chip' + (leagueFilter === val ? ' on' : '') +
+    '" data-l="' + esc(val ?? "") + '">' + esc(label) + '</button>';
+  $("chips").innerHTML = chip("ทุกลีก", null) + names.map(n => chip(n, n)).join("");
+  $("chips").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+    leagueFilter = b.dataset.l || null;
+    renderChips();
+    renderList();
+  }));
+}
+
+function renderList() {
+  saveState();
+  const q = $("q").value.trim().toLowerCase();
+  let rows = fixtures.filter(f => !onlyTop || TOP_LEAGUES.has(f.league_id));
+  if (leagueFilter) rows = rows.filter(f => f.league === leagueFilter);
+  if (q) rows = rows.filter(f => (f.home.name + " " + f.away.name + " " + f.league + " " + (f.country || "")).toLowerCase().includes(q));
+  if (!rows.length) {
+    $("list").innerHTML = '<div class="empty">ไม่พบแมตช์' + (onlyTop ? ' (วันนี้อาจไม่มีนัดพรีเมียร์ลีก ลองปิด "เฉพาะพรีเมียร์ลีก" เพื่อดูทุกลีก หรือเปลี่ยนวันที่)' : '') + '</div>';
+    return;
+  }
+  const groups = new Map();
+  for (const f of rows) {
+    const k = (f.country ? f.country + " · " : "") + f.league;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(f);
+  }
+  let html = "";
+  for (const [name, list] of groups) {
+    html += '<div class="league">' + esc(name) + '</div>';
+    for (const f of list) {
+      const t = isNaN(new Date(f.date)) ? "–" : new Date(f.date).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" });
+      html += '<button class="fx" type="button" data-id="' + esc(f.id) + '">' +
+        '<span class="t">' + (f.hg != null && f.ag != null ? f.hg + '–' + f.ag : t) +
+        (f.has_odds && f.hg == null ? '<span class="odds-tag">มีราคา</span>' : '') + '</span><span class="h">' + esc(f.home.name) + '</span>' +
+        '<span class="vs">vs</span><span>' + esc(f.away.name) + '</span></button>';
+    }
+  }
+  $("list").innerHTML = html;
+  $("list").querySelectorAll(".fx").forEach(b => b.addEventListener("click", () => {
+    openAnalysis(fixtures.find(f => String(f.id) === b.dataset.id));
+  }));
+}
+
+function closePanel() {
+  analysisSeq++; // ยกเลิกผลของการวิเคราะห์ที่ยังโหลดอยู่
+  $("overlay").classList.remove("open");
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  lastFocus = null;
+}
+
+async function openAnalysis(f) {
+  const seq = ++analysisSeq;
+  if (!$("overlay").classList.contains("open")) lastFocus = document.activeElement;
+  $("overlay").classList.add("open");
+  $("panel").innerHTML = '<div class="load-steps" role="status">กำลังดึงสถิติ 5 นัดล่าสุดของแต่ละทีม และประวัติการพบกัน (ครั้งแรกอาจใช้เวลาสักครู่)</div>' +
+    '<div class="skel"></div><div class="skel short"></div><div class="skel"></div><div class="skel short"></div>';
+  $("panel").focus();
+  try {
+    const qs = new URLSearchParams({ fixture: f.id, league: f.league_id, kickoff: f.date, home: f.home.id, away: f.away.id, home_name: f.home.name, away_name: f.away.name });
+    const a = await api("/api/analysis?" + qs);
+    if (seq !== analysisSeq) return; // ผู้ใช้เปิดแมตช์อื่นหรือปิดไปแล้ว
+    $("panel").innerHTML = renderAnalysis(f, a);
+    $("panel").querySelector(".close").addEventListener("click", closePanel);
+    $("panel").querySelector(".close").focus();
+  } catch (e) {
+    if (seq !== analysisSeq) return;
+    $("panel").innerHTML = '<div class="panel-head"><h2>วิเคราะห์ไม่สำเร็จ</h2><button class="close" type="button">ปิด</button></div>' +
+      '<div class="err" style="margin-top:12px">' + esc(e.message) + '</div>';
+    $("panel").querySelector(".close").addEventListener("click", closePanel);
+    $("panel").querySelector(".close").focus();
+  }
+}
+
+function pills(form) {
+  return '<div class="pills" title="ใหม่สุดอยู่ซ้าย">' +
+    [...form].map(r => '<span class="pill ' + r + '">' + (RES[r] || "–") + '</span>').join("") + '</div>';
+}
+
+function formCard(side, label) {
+  const f = side.form;
+  const rows = f.matches.map(m => {
+    const xgTxt = (m.xg != null && m.xga != null) ? m.xg.toFixed(1) + '–' + m.xga.toFixed(1) : '–';
+    return '<tr><td>' + esc(shortDate(m.date)) + ' ' + (m.venue === "H" ? "(บ้าน)" : "(เยือน)") + ' ' + esc(m.opponent) +
+      '</td><td>' + m.gf + '–' + m.ga + '</td><td class="small">' + xgTxt +
+      '</td><td><span class="pill ' + m.res + '" style="width:22px;height:22px">' + (RES[m.res] || "–") + '</span></td></tr>';
+  }).join("");
+  const rest = side.rest_days != null ? ' · พัก ' + side.rest_days + ' วัน' : '';
+  const st = side.standing ? ' <span class="xi-form" style="margin-left:6px">อันดับ ' + side.standing.rank + ' (' + side.standing.pts + ' แต้ม)</span>' : '';
+  const vf = side.venue_form && side.venue_form.n
+    ? '<div class="small" style="margin-top:2px">' + (label === "เจ้าบ้าน" ? "เฉพาะในบ้าน" : "เฉพาะนอกบ้าน") +
+      ' (' + side.venue_form.n + ' นัด): ฟอร์ม ' + esc(side.venue_form.form) + ' · ยิง ' + fmt(side.venue_form.gf_avg) + ' เสีย ' + fmt(side.venue_form.ga_avg) + '</div>'
+    : '';
+  return '<div class="card"><h3>' + label + ': ' + esc(side.name) + st + '</h3>' + pills(f.form) +
+    '<div class="small">ชนะ ' + f.w + ' เสมอ ' + f.d + ' แพ้ ' + f.l + ' (จาก ' + f.n + ' นัด)' + rest + '</div>' +
+    vf +
+    '<div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>นัดล่าสุด</th><th>ผล</th><th>xG</th><th></th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="4">ไม่มีข้อมูล</td></tr>') + '</tbody></table></div></div>';
+}
+
+const pct = (v) => v == null ? "–" : Math.round(v * 100) + "%";
+const evTxt = (ev) => ev == null ? "–" : (ev >= 0 ? "+" : "") + (ev * 100).toFixed(1) + "%";
+// วันที่แบบ "1 ธ.ค." จากสตริง YYYY-MM-DD หรือ ISO; ถ้าอ่านไม่ได้คืนค่าเดิม
+const shortDate = (s) => {
+  if (!s) return "–";
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T00:00:00" : s);
+  return isNaN(d) ? String(s) : d.toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+};
+
+function pickBox(kind, p, a) {
+  const title = kind === "ou" ? "แนะนำ สูง/ต่ำ" : "แนะนำ แฮนดิแคป (AH)";
+  if (!p) return '<div class="pick none"><div class="kind">' + title + '</div><div class="big">–</div><div class="why">ไม่พบเส้นราคาที่ตลาดตั้งสมดุลพอจะเทียบได้</div></div>';
+  if (p.level === "no_odds") {
+    if (kind === "ou") return '<div class="pick no_odds"><div class="kind">' + title + '</div><div class="big">โมเดลเอนไป ' + esc(p.label) + '</div>' +
+      '<span class="badge">ยังไม่มีราคา</span><div class="why">โอกาส ' + pct(p.model_cond) +
+      (p.fair_odds ? ' · ราคาแฟร์ ≥ ' + fmt(p.fair_odds) : '') + ' · เจ้ามือมักเปิดราคาใกล้วันแข่ง</div></div>';
+    const m = p.margin, side = m >= 0 ? a.home.name : a.away.name;
+    return '<div class="pick no_odds"><div class="kind">' + title + '</div><div class="big">' + esc(side) + ' ชนะต่าง ~' + fmt(Math.abs(m)) + ' ลูก</div>' +
+      '<span class="badge">ยังไม่มีราคา</span><div class="why">ส่วนต่างประตูที่โมเดลคาด ใช้เทียบเมื่อราคาเปิด</div></div>';
+  }
+  const badge = { strong: "มีแนวโน้มคุ้มค่าตามสถิติ", lean: "เอนเอียงเล็กน้อย", none: "ไม่แนะนำ ไม่มีข้อได้เปรียบชัดเจน" }[p.level];
+  const head = p.level === "none" ? "ไม่มีราคาที่ได้เปรียบ" : esc(p.label);
+  let safeHtml = "";
+  if (p.safe) {
+    safeHtml = p.safe.same_as_best
+      ? '<div class="safe">' + ic("shield") + ' <b>ตรงกับราคาโอกาสเข้าสูง (≥55%)</b></div>'
+      : '<div class="safe">' + ic("shield") + ' <b>โอกาสเข้าสูง (≥55%):</b> ' + esc(p.safe.label) + ' @ ' + fmt(p.safe.odds) +
+        (p.safe.fair_odds ? ' (แฟร์ ≥ ' + fmt(p.safe.fair_odds) + ')' : '') +
+        ' · โมเดล ' + pct(p.safe.model_cond) + ' (EV ' + evTxt(p.safe.ev) + ')</div>';
+  }
+  return '<div class="pick ' + p.level + '"><div class="kind">' + title + '</div><div class="big">' + head + '</div>' +
+    '<div class="odds">' + (p.level === "none" ? 'ใกล้เคียงสุด: ' + esc(p.label) + ' ' : 'ราคา ') + '@ ' + fmt(p.odds) +
+    (p.fair_odds ? ' <span class="small">(แฟร์ ≥ ' + fmt(p.fair_odds) + ')</span>' : '') + '</div>' +
+    '<span class="badge">' + badge + '</span>' +
+    '<div class="why">โมเดล ' + pct(p.model_cond) + ' เทียบตลาด ' + pct(p.market_cond) + ' · EV ' + evTxt(p.ev) + '</div>' +
+    safeHtml + '</div>';
+}
+
+function tipBox(a) {
+  const t = a.tip;
+  if (!t) return "";
+  const icon = t.action === "play" ? ic("zap") : t.action === "watch" ? ic("eye") : ic("ban");
+  const price = t.odds ? ' <span class="small" style="font-weight:600">@ ' + fmt(t.odds) +
+    (t.fair_odds ? ' (แฟร์ ≥ ' + fmt(t.fair_odds) + ')' : '') + '</span>' : "";
+  const story = t.story
+    ? '<p style="margin:6px 0 8px;font-size:.95rem;line-height:1.55">' + esc(t.story) + '</p>'
+    : ((t.reasons || []).length ? '<ul>' + t.reasons.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul>' : "");
+  return '<div class="tip ' + esc(t.action) + '"><div class="tip-title">' + icon + ' ' + esc(t.title) + price + '</div>' +
+    story +
+    '<div class="small">' + ic("alert") + ' ' + esc(t.caution || "") + '</div></div>';
+}
+
+function bigPicks(a) {
+  if (!a.picks) return '<div class="section card"><h3>' + ic("target") + ' คำแนะนำ</h3><div class="small">ข้อมูลสถิติไม่พอสำหรับสร้างโมเดล</div></div>';
+  const src = a.market && a.market.bookmaker ? ' · ราคาจาก: ' + esc(a.market.bookmaker) : '';
+  const warn = (a.warnings || []).map(w => '<div class="banner">' + ic("alert") + ' ' + esc(w) + '</div>').join("");
+  return '<div class="picks">' + pickBox("ou", a.picks.ou, a) + pickBox("ah", a.picks.ah, a) + '</div>' + warn +
+    '<div class="small" style="margin-top:6px">คำแนะนำเชิงสถิติจากฟอร์ม 5 นัดหลังสุด ไม่ใช่การรับประกันผล และยังไม่รวมไลน์อัปหรือข่าวทีม' + src + '</div>';
+}
+
+function marketRows(rows) {
+  if (!rows.length) return '<div class="small">ไม่พบเส้นราคาที่ตลาดตั้งสมดุลพอจะเทียบได้</div>';
+  return '<table><thead><tr><th>ราคา</th><th>ค่าน้ำ</th><th>แฟร์</th><th>โมเดล</th><th>ตลาด</th><th>EV</th></tr></thead><tbody>' +
+    rows.map((r, i) => '<tr><td' + (i === 0 ? ' class="best"' : '') + '>' + esc(r.label) + '</td><td>' + fmt(r.odds) +
+      '</td><td>' + fmt(r.fair_odds) + '</td><td>' + pct(r.model_cond) + '</td><td>' + pct(r.market_cond) + '</td><td class="' +
+      (r.ev >= 0.02 ? 'best' : '') + '">' + evTxt(r.ev) + '</td></tr>').join("") +
+    '</tbody></table>';
+}
+
+function marketCard(a) {
+  const m = a.model;
+  if (!m) return '<div class="section card"><h3>' + ic("target") + ' วิเคราะห์ราคา AH / สูง-ต่ำ</h3><div class="small">ข้อมูลสถิติไม่พอสำหรับสร้างโมเดล</div></div>';
+  const s = m.summary;
+  let html = '<div class="section card"><h3>' + ic("target") + ' วิเคราะห์ราคา AH / สูง-ต่ำ เทียบสถิติ</h3>' +
+    '<div class="small" style="margin-bottom:8px">โมเดลคาดประตู <b>' + esc(a.home.name) + ' ' + fmt(m.lh) + ' – ' + fmt(m.la) + ' ' + esc(a.away.name) +
+    '</b> (รวม ' + fmt(m.lh + m.la) + ')' +
+    (m.adjusted ? ' <i>(ปรับจาก ' + fmt(m.lh0) + ' – ' + fmt(m.la0) +
+      (m.factors && m.factors.length ? ': ' + esc(m.factors.join(', ')) : '') + ')</i>' : '') +
+    ' · ชนะ/เสมอ/แพ้ ' + pct(s.p_home) + '/' + pct(s.p_draw) + '/' + pct(s.p_away) +
+    ' · สูง 2.5 = ' + pct(s.p_over25) + ' · BTTS = ' + pct(s.p_btts) + '</div>';
+  if (!a.market) {
+    html += '<div class="small">ยังไม่มีอัตราต่อรองของแมตช์นี้ (เจ้ามือมักเปิดราคาใกล้วันแข่ง)</div></div>';
+    return html;
+  }
+  html += '<div class="grid2" style="margin-top:0"><div><b>แฮนดิแคป (AH)</b>' + marketRows(a.market.ah) + '</div>' +
+    '<div><b>สูง/ต่ำ</b>' + marketRows(a.market.ou) + '</div></div>' +
+    '<div class="small" style="margin-top:8px">เจ้ามือ: ' + esc(a.market.bookmaker || "–") +
+    ' · แฟร์ = ราคาขั้นต่ำที่คุ้มค่าตามโมเดล (เอาไว้เทียบกับราคาสดหน้ากระดาน) · "โมเดล/ตลาด" = โอกาสชนะเมื่อไม่นับกรณีคืนทุน · EV = ผลตอบแทนคาดหวังต่อ 1 หน่วย</div></div>';
+  return html;
+}
+
+function injList(list) {
+  if (!list.length) return '<div class="small">ไม่มีรายงาน</div>';
+  return '<ul style="margin:0;padding-left:18px">' + list.map(p =>
+    '<li>' + esc(p.player) + (p.pos ? ' <span class="small">[' + esc(p.pos) + ']</span>' : '') +
+    ' <span class="small">— ' + esc(p.reason || "ไม่ระบุสาเหตุ") +
+    (p.type === "Questionable" ? " (สงสัยว่าจะลง)" : p.type ? " (ขาด)" : "") +
+    (p.note ? '<br>' + esc(p.note) : '') + '</span></li>').join("") + '</ul>';
+}
+
+function injuriesCard(a) {
+  if (!a.injuries) return '<div class="section card"><h3>' + ic("activity") + ' ผู้เล่นที่ขาด</h3><div class="small">แหล่งข้อมูลนี้ไม่มีข้อมูลผู้เล่นบาดเจ็บ/โดนแบน ควรเช็กข่าวทีมก่อนเกม</div></div>';
+  return '<div class="section card"><h3>' + ic("activity") + ' ผู้เล่นบาดเจ็บ/โดนแบน</h3><div class="grid2" style="margin-top:0">' +
+    '<div><b>' + esc(a.home.name) + '</b>' + injList(a.injuries.home) + '</div>' +
+    '<div><b>' + esc(a.away.name) + '</b>' + injList(a.injuries.away) + '</div></div>' +
+    '<div class="small" style="margin-top:6px">แหล่งข้อมูล: ' + esc(a.injuries_source || "API-Football") +
+    ' · สถานะอาจช้ากว่าข่าวจริง และยังไม่รวมไลน์อัปตัวจริงซึ่งประกาศใกล้เวลาแข่ง ควรเช็กอีกครั้งก่อนเกม</div></div>';
+}
+
+function pitchSide(name, xi, isAway) {
+  if (!xi || !xi.players || !xi.players.length) {
+    return '<div><div class="xi-head"><b>' + esc(name) + '</b></div><div class="small">ไม่มีข้อมูลคาดการณ์</div></div>';
+  }
+  const rows = [4, 3, 2, 1].map(posId => {
+    const ps = xi.players.filter(p => p.pos_id === posId);
+    if (!ps.length) return "";
+    return '<div class="prow">' + ps.map(p => {
+      const cls = ["pbadge", isAway ? "away" : "", posId === 1 ? "gk" : "", p.doubtful ? "doubt" : ""].filter(Boolean).join(" ");
+      const tip = p.pos + " · ลงเล่น " + p.minutes + " นาที · G " + p.goals + " A " + p.assists + " (xGI " + (p.xgi ?? "–") + ")";
+      return '<div class="pnode" title="' + esc(tip) + '">' +
+        '<div class="' + cls + '">' + esc(p.pos) + '</div>' +
+        '<div class="pname">' + esc(p.name) + '</div>' +
+        (p.doubtful ? '<div class="pmeta">ฟิต ' + p.play_prob + '%</div>' : '') +
+        '</div>';
+    }).join("") + '</div>';
+  }).join("");
+  const bench = (xi.bench && xi.bench.length)
+    ? '<div class="bench">ตัวสำรองมีลุ้นลง: ' + xi.bench.map(p => esc(p.name) + ' (' + esc(p.pos) + ')').join(", ") + '</div>'
+    : "";
+  const strTxt = xi.strength != null ? ' · พร้อม ' + xi.strength + '%' : '';
+  return '<div><div class="xi-head"><b>' + esc(name) + '</b><span class="xi-form">' + esc(xi.formation) + strTxt + '</span></div>' +
+    '<div class="pitch">' + rows + '</div>' + bench + '</div>';
+}
+
+function predictedXiCard(a) {
+  const xi = a.predicted_xi;
+  if (!xi || (!xi.home && !xi.away)) return "";
+  return '<div class="section card"><h3>' + ic("users") + ' Starting XI การคาดการณ์</h3>' +
+    '<div class="grid2" style="margin-top:0">' +
+    pitchSide(a.home.name, xi.home, false) +
+    pitchSide(a.away.name, xi.away, true) +
+    '</div>' +
+    '<div class="small" style="margin-top:8px">คาดการณ์จากสถิติการลงสนาม (FPL) และความพร้อมล่าสุด · ขอบเหลือง = รอเช็กความฟิต · ไม่ใช่รายชื่อตัวจริงอย่างเป็นทางการ</div></div>';
+}
+
+// แถวเปรียบเทียบ: higherBetter = true / false / null (ไม่ไฮไลต์)
+function cmpRow(label, a, b, higherBetter, nd = 2) {
+  let ca = "", cb = "";
+  if (higherBetter !== null && a != null && b != null && a !== b) {
+    const aWins = higherBetter ? a > b : a < b;
+    (aWins ? (ca = "best") : (cb = "best"));
+  }
+  return '<tr><td>' + label + '</td><td class="' + ca + '">' + fmt(a, nd) + '</td><td class="' + cb + '">' + fmt(b, nd) + '</td></tr>';
+}
+
+function renderAnalysis(f, a) {
+  const h = a.home.form, w = a.away.form, x = a.h2h;
+  const t = new Date(f.date).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
+  const table =
+    '<table><thead><tr><th>ค่าเฉลี่ยต่อนัด</th><th>' + esc(a.home.name) + '</th><th>' + esc(a.away.name) + '</th></tr></thead><tbody>' +
+    cmpRow("ประตูได้", h.gf_avg, w.gf_avg, true) +
+    cmpRow("ประตูเสีย", h.ga_avg, w.ga_avg, false) +
+    cmpRow("คลีนชีต (นัด)", h.clean_sheets, w.clean_sheets, true, 0) +
+    cmpRow("สกอร์รวม ≥ 3 ลูก (นัด)", h.over25, w.over25, null, 0) +
+    cmpRow("ทั้งสองทีมยิงได้ BTTS (นัด)", h.btts, w.btts, null, 0) +
+    cmpRow("ยิงเข้ากรอบ", h.shots_on, w.shots_on, true) +
+    cmpRow("ถูกยิงเข้ากรอบ", h.shots_on_against, w.shots_on_against, false) +
+    cmpRow("เตะมุม", h.corners, w.corners, null) +
+    cmpRow("ใบเหลือง", h.yellow, w.yellow, null) +
+    cmpRow("ครองบอล (%)", h.possession, w.possession, null, 1) +
+    cmpRow("xG สร้าง", h.xg, w.xg, true) +
+    cmpRow("xG เสีย", h.xga, w.xga, false) +
+    '</tbody></table>';
+
+  const h2hRows = x.matches.map(m =>
+    '<tr><td>' + esc(shortDate(m.date)) + '</td><td>' + esc(m.home) + ' ' + m.hg + '–' + m.ag + ' ' + esc(m.away) +
+    '</td><td>' + fmt(m.corners_total, 0) + '</td><td>' + fmt(m.yellow_total, 0) + '</td></tr>'
+  ).join("");
+  const h2h = x.n
+    ? '<div class="small" style="margin-bottom:8px">' + esc(a.home.name) + ' ชนะ ' + x.home_w + ' · เสมอ ' + x.draws + ' · ' +
+      esc(a.away.name) + ' ชนะ ' + x.away_w + ' · เฉลี่ย ' + fmt(x.goals_avg) + ' ประตู/นัด · สกอร์รวม ≥ 3 ลูก ' + x.over25 + '/' + x.n +
+      ' · BTTS ' + x.btts + '/' + x.n + '</div>' +
+      '<table><thead><tr><th>วันที่</th><th>ผล</th><th>เตะมุมรวม</th><th>ใบเหลืองรวม</th></tr></thead><tbody>' + h2hRows + '</tbody></table>'
+    : '<div class="small">ไม่พบการพบกันใน 2 ปีที่ผ่านมา</div>';
+
+  const cf = a.confidence
+    ? '<div class="conf ' + esc(a.confidence.level) + '">' + esc(a.confidence.label) +
+      (a.confidence.notes && a.confidence.notes.length ? ' <span style="font-weight:400">· ' + esc(a.confidence.notes.join(' · ')) + '</span>' : '') + '</div>'
+    : '';
+
+  return '<div class="panel-head"><div><h2>' + esc(a.home.name) + ' vs ' + esc(a.away.name) + '</h2>' +
+    '<div class="small">' + esc(f.league) + ' · ' + esc(t) + (isDemo ? ' · ข้อมูลตัวอย่าง' : '') + '</div>' + cf + '</div>' +
+    '<button class="close" type="button">ปิด</button></div>' +
+    GAMBLE_NOTE +
+    tipBox(a) +
+    bigPicks(a) +
+    '<div class="section"><h3>' + ic("message") + ' สรุปแนวโน้ม</h3><ul class="comments">' + a.comments.map(c => '<li>' + esc(c) + '</li>').join("") + '</ul></div>' +
+    fold("ฟอร์มย้อนหลัง 5 นัดของทั้งสองทีม", '<div class="grid2" style="margin-top:0">' + formCard(a.home, "เจ้าบ้าน") + formCard(a.away, "ทีมเยือน") + '</div>') +
+    fold("ราคาเจ้ามือ เทียบกับโมเดลของเรา", marketCard(a)) +
+    (predictedXiCard(a) ? fold("ตัวผู้เล่นในสนามที่คาดการณ์", predictedXiCard(a)) : "") +
+    fold("ผู้เล่นบาดเจ็บ/โดนแบน" + (a.injuries ? " (" + ((a.injuries.home || []).length + (a.injuries.away || []).length) + " คน)" : ""), injuriesCard(a)) +
+    fold("เปรียบเทียบสถิติและประวัติการพบกัน",
+      '<div class="section card" style="margin-top:0"><h3>เปรียบเทียบสถิติ 5 นัดหลังสุด</h3>' + table +
+      '<div class="small" style="margin-top:6px">ตัวหนา = ค่าที่ดีกว่า (เฉพาะตัวชี้วัดที่ตัดสินได้ชัด) · "–" = ไม่มีข้อมูลจากแหล่งข้อมูล</div></div>' +
+      '<div class="section card"><h3>' + ic("compare") + ' H2H ย้อนหลังไม่เกิน 2 ปี</h3>' + h2h + '</div>') +
+    fold("คำศัพท์ที่ควรรู้", GLOSSARY_HTML);
+}
+
+init();
+</script>
+</body>
+</html>
